@@ -17,6 +17,7 @@ L'utilisateur remplit : modèle de l'imprimante, son adresse IP, nom du relais, 
 
 - Le modèle donne un avis de compatibilité, avec les règles de `models.json` (dépôt Kitz Print) : compatible, probablement compatible, à vérifier, non compatible.
 - L'avis n'est qu'indicatif : l'état réel, renvoyé par le relais dans `poll`, le remplace dès l'association.
+- Un `state` qui commence par « prête » veut dire que l'imprimante peut imprimer, même suivi d'un avertissement : « prête (un bac est vide) ». Tout autre texte est un problème à afficher.
 - Le bouton « Créer le YAML » crée un code d'association valable 60 minutes, le temps d'installer, et affiche le YAML avec un bouton « Copier ».
 - Le YAML est celui de `compose.yaml` (dépôt Kitz Print), avec `KITZPRINT_PRINTER`, `KITZPRINT_PORT`, `KITZPRINT_URL`, `KITZPRINT_SERVER`, `KITZPRINT_CODE` et `KITZPRINT_NAME` remplis.
 - Les valeurs saisies sont contrôlées avant d'entrer dans le YAML : IP locale, port, adresse, nom sans guillemet ni retour à la ligne.

@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -157,6 +158,7 @@ func ippCall(ctx context.Context, uri string, req []byte, doc []byte) (uint16, a
 type found struct {
 	URI, Name, State string
 	Duplex, A4       bool
+	Stopped          bool
 	Copies           int
 	Mode             rasterMode
 }
@@ -180,7 +182,7 @@ func probe(ctx context.Context, host string) (*found, error) {
 				last = fmt.Errorf("réponse IPP %#x", st)
 				continue
 			}
-			f := &found{URI: uri, State: stateText(a)}
+			f := &found{URI: uri, State: stateText(a), Stopped: stopped(a)}
 			for _, k := range []string{"printer-info", "printer-make-and-model", "printer-name"} {
 				if len(a[k]) > 0 && strings.TrimSpace(a[k][0]) != "" {
 					f.Name = strings.TrimSpace(a[k][0])
@@ -208,21 +210,48 @@ func probe(ctx context.Context, host string) (*found, error) {
 
 var reasons = []struct{ k, v string }{{"media-empty", "plus de papier"}, {"media-needed", "papier à remettre"}, {"media-jam", "bourrage papier"}, {"toner-empty", "toner vide"}, {"marker-supply-empty", "encre ou toner vide"}, {"cover-open", "capot ouvert"}, {"door-open", "capot ouvert"}, {"offline", "hors ligne"}, {"paused", "en pause"}, {"toner-low", "toner bientôt vide"}, {"marker-supply-low", "encre ou toner bientôt vide"}}
 
+func stopped(a attrs) bool { return len(a["printer-state"]) > 0 && a["printer-state"][0] == "5" }
+
+// L'imprimante signale aussi ce qui ne l'empêche pas d'imprimer, par exemple un bac inutilisé et vide
+func minor(r string, stop bool) bool {
+	if strings.HasSuffix(r, "-report") || strings.HasSuffix(r, "-warning") {
+		return true
+	}
+	return !stop && (strings.HasPrefix(r, "media-empty") || strings.HasPrefix(r, "media-needed") || strings.HasPrefix(r, "toner-") || strings.HasPrefix(r, "marker-supply-"))
+}
+
 func stateText(a attrs) string {
-	var out []string
+	var bad, info []string
+	add := func(l []string, v string) []string {
+		if slices.Contains(l, v) {
+			return l
+		}
+		return append(l, v)
+	}
 	for _, r := range a["printer-state-reasons"] {
 		for _, k := range reasons {
-			if strings.HasPrefix(r, k.k) {
-				out = append(out, k.v)
-				break
+			if !strings.HasPrefix(r, k.k) {
+				continue
 			}
+			if !minor(r, stopped(a)) {
+				bad = add(bad, k.v)
+			} else if strings.HasPrefix(r, "media-empty") || strings.HasPrefix(r, "media-needed") {
+				info = add(info, "un bac est vide")
+			} else {
+				info = add(info, k.v)
+			}
+			break
 		}
 	}
-	if len(out) > 0 {
-		return strings.Join(out, ", ")
-	}
-	if len(a["printer-state"]) > 0 && a["printer-state"][0] == "5" {
+	switch {
+	case len(bad) > 0:
+		return strings.Join(bad, ", ")
+	case stopped(a) && len(info) > 0:
+		return "arrêtée (" + strings.Join(info, ", ") + ")"
+	case stopped(a):
 		return "arrêtée"
+	case len(info) > 0:
+		return "prête (" + strings.Join(info, ", ") + ")"
 	}
 	return "prête"
 }
@@ -310,6 +339,7 @@ func send(ctx context.Context, f *found, title string, doc []byte, o options, du
 	var id int32
 	fmt.Sscan(a["job-id"][0], &id)
 	binary.BigEndian.PutUint32(c[:], uint32(id))
+	held := false
 	for i := 0; i < 20; i++ {
 		select {
 		case <-ctx.Done():
@@ -326,10 +356,15 @@ func send(ctx context.Context, f *found, title string, doc []byte, o options, du
 		case "7", "8":
 			return errors.New("impression annulée par l'imprimante")
 		}
+		held = a["job-state"][0] == "6"
 	}
+	// Encore en cours après 30 s : un échec seulement si l'imprimante est arrêtée, pas pour un simple avertissement
 	u, _ := url.Parse(f.URI)
-	if p, err := probe(ctx, u.Host); err == nil && p.State != "prête" {
-		return errors.New("document reçu mais pas sorti : " + p.State)
+	if p, err := probe(ctx, u.Host); err == nil && (p.Stopped || held) {
+		if strings.HasPrefix(p.State, "prête") {
+			p.State = "l'imprimante l'a mis en attente"
+		}
+		return errors.New("document reçu mais pas encore sorti, regardez l'imprimante avant de recommencer : " + p.State)
 	}
 	return nil
 }

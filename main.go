@@ -28,7 +28,7 @@ import (
 	_ "time/tzdata"
 )
 
-const version = "1.1.0"
+const version = "1.1.1"
 
 var pollEvery = 2 * time.Second
 
@@ -70,7 +70,8 @@ type app struct {
 	found    []found
 	scanned  bool
 	wake     chan struct{}
-	public   *url.URL     // adresse du reverse proxy
+	public   *url.URL // adresse du reverse proxy
+	warn     string
 	allow    []*net.IPNet // réseaux autorisés en plus du réseau local
 }
 
@@ -446,13 +447,13 @@ func (a *app) show(w http.ResponseWriter, r *http.Request) {
 		OK    bool
 	}
 	d := struct {
-		Version, Msg, Server, Name, LinkErr, LinkAt string
-		Bad, First, In, Linked, Scanned             bool
-		Printers                                    []row
-		Found                                       []cand
-		Events                                      []event
-		Models                                      []string
-	}{Version: version, Models: models.Exemples, Msg: r.URL.Query().Get("m"), Bad: r.URL.Query().Get("e") != "", First: c.Hash == "", In: a.logged(r)}
+		Version, Warn, Msg, Server, Name, LinkErr, LinkAt string
+		Bad, First, In, Linked, Scanned                   bool
+		Printers                                          []row
+		Found                                             []cand
+		Events                                            []event
+		Models                                            []string
+	}{Version: version, Warn: a.warn, Models: models.Exemples, Msg: r.URL.Query().Get("m"), Bad: r.URL.Query().Get("e") != "", First: c.Hash == "", In: a.logged(r)}
 	if d.In {
 		a.mu.Lock()
 		d.Server, d.Name, d.Linked, d.LinkErr, d.Scanned = c.Server, c.Name, c.Key != "", a.linkErr, a.scanned
@@ -466,7 +467,7 @@ func (a *app) show(w http.ResponseWriter, r *http.Request) {
 			if s == "" {
 				s = "vérification…"
 			}
-			d.Printers = append(d.Printers, row{p, u.Host, s, s == "prête"})
+			d.Printers = append(d.Printers, row{p, u.Host, s, strings.HasPrefix(s, "prête")})
 			known[p.URI] = true
 		}
 		for _, f := range a.found {
@@ -554,12 +555,16 @@ func main() {
 	} else if !os.IsNotExist(err) {
 		log.Fatal(err)
 	}
-	if v := os.Getenv("KITZPRINT_URL"); v != "" {
-		u, err := url.Parse(v)
-		if err != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") {
-			log.Fatal("KITZPRINT_URL : adresse complète attendue, par exemple https://impression.exemple.fr")
+	if v := strings.Trim(os.Getenv("KITZPRINT_URL"), " \t\"'"); v != "" {
+		if !strings.Contains(v, "://") {
+			v = "https://" + v
 		}
-		a.public = u
+		if u, err := url.Parse(v); err != nil || u.Hostname() == "" || (u.Scheme != "https" && u.Scheme != "http") {
+			a.warn = "KITZPRINT_URL est mal écrite et ignorée. Exemple attendu : https://impression.exemple.fr"
+			log.Print(a.warn)
+		} else {
+			a.public = u
+		}
 	}
 	for _, v := range strings.FieldsFunc(os.Getenv("KITZPRINT_ALLOW"), func(r rune) bool { return r == ',' || r == ' ' }) {
 		_, n, err := net.ParseCIDR(v)

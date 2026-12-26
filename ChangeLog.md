@@ -1,5 +1,11 @@
 # Versions
 
+## 1.1.1
+
+- Un bac inutilisé et vide n'est plus annoncé comme « plus de papier »
+- Une impression n'est plus déclarée en échec pour un simple avertissement de l'imprimante
+- KITZPRINT_URL : « https:// » ajouté s'il manque, une adresse fausse n'empêche plus le démarrage
+
 ## 1.1.0
 
 - Conversion des PDF en PWG Raster ou URF pour les imprimantes AirPrint

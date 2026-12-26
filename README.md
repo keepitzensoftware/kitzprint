@@ -1,4 +1,4 @@
-# Kitz Print 1.1.0
+# Kitz Print 1.1.1
 
 Relais d'impression entre Dolibarr et les imprimantes du réseau. Éditeur : keepITzen. Licence : GPL v3 ou ultérieure.
 
