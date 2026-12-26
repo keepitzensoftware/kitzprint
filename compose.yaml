@@ -1,0 +1,24 @@
+# Kitz Print, relais d'impression pour Dolibarr
+# À coller dans Portainer (Stacks), Dockhand (Stacks) ou Container Manager (Projet)
+services:
+  kitzprint:
+    image: ghcr.io/keepitzensoftware/kitzprint:1
+    container_name: kitzprint
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      TZ: Europe/Paris
+      KITZPRINT_PORT: "8632"
+      KITZPRINT_PRINTER: "192.168.1.50"          # adresse IP de l'imprimante, plusieurs possibles avec des virgules
+      # KITZPRINT_URL: "https://impression.exemple.fr"   # seulement avec un reverse proxy
+      # KITZPRINT_SERVER: "https://dolibarr.exemple.fr/custom/lemodule/relay.php"
+      # KITZPRINT_CODE: "ABCD-1234"              # code d'association donné par Dolibarr, à usage unique
+      # KITZPRINT_NAME: "Atelier"
+    volumes:
+      - kitzprint-data:/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  kitzprint-data:

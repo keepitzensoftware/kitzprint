@@ -1,0 +1,18 @@
+{
+ "maj": "2026-12-26",
+ "regles": [
+  {"m": "epson", "r": "\\bET-?166[05]0", "v": "oui", "t": "AirPrint annoncé par Epson. Le PDF est converti par le relais."},
+  {"m": "epson", "r": "\\b(TM|TMU|LQ|LX|FX|DFX|LW|CW|PLQ)-?[A-Z]?\\d", "v": "non", "t": "Imprimante à tickets, à étiquettes ou matricielle."},
+  {"m": "epson", "r": "\\bET-?(27|28|29|3[678]|4[789]|5[18]|8[58]|16)\\d\\d", "v": "probable", "t": "Cette série EcoTank en réseau gère en général AirPrint."},
+  {"m": "epson", "r": "\\b(WF|XP|EM)-?C?\\d{3,5}|workforce|expression", "v": "probable", "t": "Cette gamme gère en général AirPrint en réseau."},
+  {"m": "hp|hewlett", "r": "officejet|envy|smart ?tank|pagewide|laserjet (pro|enterprise|managed)|\\bM\\d{3}", "v": "probable", "t": "Cette gamme gère en général AirPrint en réseau."},
+  {"m": "brother", "r": "\\b(QL|PT|TD|RJ|PJ|VC)-?[A-Z]?\\d", "v": "non", "t": "Imprimante à étiquettes ou portable."},
+  {"m": "brother", "r": "\\b(HL|MFC|DCP)-?[JLT]\\w*\\d", "v": "probable", "t": "Les modèles réseau de cette gamme gèrent en général AirPrint. Vérifiez qu'elle n'est pas en USB seulement."},
+  {"m": "canon", "r": "pixma|maxify|i-?sensys|imagerunner|\\b(TS|TR|G|GX|MB|MF|LBP)\\d{3,4}", "v": "probable", "t": "Les modèles réseau récents de cette gamme gèrent en général AirPrint."},
+  {"m": "xerox", "r": "versalink|altalink|phaser|workcentre|\\b[BC]\\d{3}\\b", "v": "probable", "t": "Les modèles réseau récents de cette gamme gèrent en général AirPrint."},
+  {"m": "kyocera", "r": "ecosys|taskalfa", "v": "probable", "t": "Les modèles réseau récents de cette gamme gèrent en général AirPrint."},
+  {"m": "ricoh|lexmark|konica|sharp|oki|toshiba", "r": "\\d{3}", "v": "verifier", "t": "Souvent compatible en réseau, mais cela dépend du modèle et de ses options."},
+  {"m": "zebra|dymo|bixolon|star|citizen", "r": ".", "v": "non", "t": "Imprimante à étiquettes ou à tickets."}
+ ],
+ "exemples": ["Epson EcoTank ET-16650", "Epson EcoTank ET-2850", "Epson WorkForce WF-4830", "HP OfficeJet Pro 9010", "HP LaserJet Pro M404dn", "Brother MFC-L3750CDW", "Brother HL-L2350DW", "Canon PIXMA TS5350", "Canon MAXIFY GX6050", "Canon i-SENSYS LBP233dw", "Xerox VersaLink C400", "Kyocera ECOSYS M5526cdw"]
+}
