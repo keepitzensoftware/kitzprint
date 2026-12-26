@@ -1,0 +1,40 @@
+# Fabrique l'image Intel/AMD et ARM 64 bits, puis la publie sur ghcr.io
+name: Image Kitz Print
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 4 3 * *"   # tous les mois, pour les correctifs de sécurité d'Alpine
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: nom
+        run: |
+          V=$(sed -n 's/^const version = "\(.*\)"$/\1/p' main.go)
+          test -n "$V"
+          I="ghcr.io/$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')/kitzprint"
+          printf 'tags<<FIN\n%s\nFIN\n' "$(printf '%s\n' "$I:$V" "$I:${V%%.*}" "$I:latest")" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          pull: true
+          push: true
+          tags: ${{ steps.nom.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.licenses=GPL-3.0-or-later
+            org.opencontainers.image.title=Kitz Print
